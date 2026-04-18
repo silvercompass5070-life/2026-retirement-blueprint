@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>5070 IRP 전략 완전 정복 | 노후나침반</title>
+<style>
+  :root {
+    --primary: #2B3A8C;
+    --primary-light: #4A5DB5;
+    --accent: #5B6FE8;
+    --accent2: #E84A5F;
+    --bg: #F4F6FB;
+    --card: #FFFFFF;
+    --text: #1A1A2E;
+    --text-sub: #5A6080;
+    --border: #D8DCEF;
+    --green: #22A663;
+    --orange: #F5820D;
+    --red: #E84A5F;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; background: var(--bg); color: var(--text); font-size: 15px; }
+
+  /* HEADER */
+  .header { background: var(--primary); color: #fff; padding: 18px 20px 14px; text-align: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+  .header .logo { font-size: 12px; opacity: 0.75; margin-bottom: 2px; letter-spacing: 1px; }
+  .header h1 { font-size: 17px; font-weight: 700; line-height: 1.3; }
+
+  /* TABS */
+  .tab-bar { display: flex; overflow-x: auto; background: var(--primary); padding: 0 10px 0; gap: 4px; scrollbar-width: none; }
+  .tab-bar::-webkit-scrollbar { display: none; }
+  .tab-btn { flex-shrink: 0; padding: 9px 14px; font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.65); background: transparent; border: none; border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; transition: all 0.2s; }
+  .tab-btn.active { color: #fff; border-bottom-color: #7EB3FF; }
+
+  /* CONTENT */
+  .tab-content { display: none; padding: 18px 16px 40px; max-width: 600px; margin: 0 auto; }
+  .tab-content.active { display: block; }
+
+  /* CARD */
+  .card { background: var(--card); border-radius: 14px; padding: 18px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(43,58,140,0.07); border: 1px solid var(--border); }
+  .card-title { font-size: 15px; font-weight: 700; color: var(--primary); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .card-title .icon { font-size: 20px; }
+
+  /* BADGE */
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+  .badge-blue { background: #EEF1FF; color: var(--primary); }
+  .badge-green { background: #E6F7EE; color: var(--green); }
+  .badge-red { background: #FEE8EC; color: var(--red); }
+  .badge-orange { background: #FFF3E0; color: var(--orange); }
+
+  /* COMPARE TABLE */
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .compare-box { border-radius: 10px; padding: 14px; border: 2px solid; }
+  .compare-box.blue { border-color: var(--accent); background: #F0F3FF; }
+  .compare-box.indigo { border-color: #9B59B6; background: #F8F0FF; }
+  .compare-box h3 { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .compare-box.blue h3 { color: var(--accent); }
+  .compare-box.indigo h3 { color: #9B59B6; }
+  .compare-box p { font-size: 12px; color: var(--text-sub); line-height: 1.6; }
+  .compare-box .sub { font-size: 11px; color: #888; margin-top: 6px; }
+
+  /* SLIDER */
+  .slider-wrap { margin: 14px 0; }
+  .slider-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+  .slider-label span { font-weight: 700; color: var(--primary); }
+  input[type=range] { width: 100%; -webkit-appearance: none; height: 6px; border-radius: 4px; background: var(--border); outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--primary); cursor: pointer; box-shadow: 0 2px 6px rgba(43,58,140,0.3); }
+
+  /* RESULT BOX */
+  .result-box { border-radius: 10px; padding: 14px 16px; margin-top: 10px; }
+  .result-box.blue { background: linear-gradient(135deg, #EEF1FF, #dce3ff); border: 1px solid #b8c5ff; }
+  .result-box.green { background: linear-gradient(135deg, #E6F7EE, #c9f0d8); border: 1px solid #88dba8; }
+  .result-box.red { background: linear-gradient(135deg, #FEE8EC, #ffd0d8); border: 1px solid #f5a0b0; }
+  .result-box.orange { background: linear-gradient(135deg, #FFF3E0, #ffe4b8); border: 1px solid #f5c07a; }
+  .result-label { font-size: 12px; color: var(--text-sub); margin-bottom: 4px; }
+  .result-value { font-size: 22px; font-weight: 800; color: var(--primary); }
+  .result-sub { font-size: 12px; color: var(--text-sub); margin-top: 4px; }
+
+  /* INFO ROW */
+  .info-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .info-row:last-child { border-bottom: none; }
+  .info-row .label { color: var(--text-sub); }
+  .info-row .value { font-weight: 700; color: var(--primary); }
+
+  /* STEP */
+  .step-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+  .step-item { display: flex; gap: 12px; align-items: flex-start; }
+  .step-num { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .step-body { flex: 1; }
+  .step-body strong { font-size: 14px; display: block; margin-bottom: 3px; }
+  .step-body p { font-size: 13px; color: var(--text-sub); line-height: 1.5; }
+
+  /* TIMELINE */
+  .timeline { position: relative; padding-left: 28px; margin-top: 10px; }
+  .timeline::before { content: ''; position: absolute; left: 8px; top: 0; bottom: 0; width: 2px; background: var(--border); }
+  .tl-item { position: relative; margin-bottom: 18px; }
+  .tl-item::before { content: ''; position: absolute; left: -24px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--primary); border: 2px solid #fff; box-shadow: 0 0 0 2px var(--primary); }
+  .tl-item.active-item::before { background: var(--accent2); box-shadow: 0 0 0 2px var(--accent2); }
+  .tl-age { font-size: 12px; font-weight: 700; color: var(--accent2); margin-bottom: 4px; }
+  .tl-title { font-size: 14px; font-weight: 700; color: var(--primary); margin-bottom: 5px; }
+  .tl-desc { font-size: 13px; color: var(--text-sub); line-height: 1.55; }
+
+  /* WARNING BOX */
+  .warn-box { background: #FFF3E0; border: 1px solid #f5c07a; border-radius: 10px; padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; }
+  .warn-box .icon { font-size: 18px; flex-shrink: 0; }
+  .warn-box p { font-size: 13px; color: #7B4F00; line-height: 1.5; }
+  .warn-box strong { color: #C25A00; }
+
+  /* PILL TOGGLE */
+  .pill-group { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .pill { padding: 7px 16px; border-radius: 20px; font-size: 13px; font-weight: 600; border: 2px solid var(--border); background: #fff; cursor: pointer; transition: all 0.18s; color: var(--text-sub); }
+  .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  /* CALC BUTTON */
+  .calc-btn { width: 100%; padding: 14px; background: var(--primary); color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 12px; transition: background 0.2s; }
+  .calc-btn:hover { background: var(--primary-light); }
+
+  /* DONUT */
+  .donut-wrap { display: flex; justify-content: center; gap: 24px; align-items: center; margin: 14px 0; flex-wrap: wrap; }
+  .donut-item { text-align: center; }
+  canvas.donut { display: block; margin: 0 auto 6px; }
+  .donut-label { font-size: 13px; font-weight: 700; color: var(--primary); }
+
+  /* SECTION TITLE */
+  .section-title { font-size: 18px; font-weight: 800; color: var(--primary); margin-bottom: 4px; }
+  .section-sub { font-size: 13px; color: var(--text-sub); margin-bottom: 16px; line-height: 1.5; }
+
+  /* FLOW ARROW */
+  .flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  .flow-box { background: var(--bg); border: 2px solid var(--border); border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; color: var(--primary); }
+  .flow-box.highlight { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .flow-arrow { font-size: 18px; color: var(--accent); }
+
+  /* INPUT */
+  .input-group { margin: 10px 0; }
+  .input-group label { display: block; font-size: 13px; color: var(--text-sub); margin-bottom: 5px; font-weight: 600; }
+  .input-group input { width: 100%; padding: 10px 14px; border: 2px solid var(--border); border-radius: 8px; font-size: 15px; font-weight: 600; color: var(--primary); outline: none; font-family: inherit; }
+  .input-group input:focus { border-color: var(--accent); }
+
+  /* FOOTER */
+  .footer { text-align: center; padding: 20px 16px; color: #999; font-size: 12px; }
+  .footer a { color: var(--accent); text-decoration: none; }
+
+  /* STATUS DOT */
+  .status { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  .status.safe { background: var(--green); }
+  .status.danger { background: var(--red); }
+
+  /* GRID 2 */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .mini-card { background: var(--bg); border-radius: 10px; padding: 12px; text-align: center; border: 1px solid var(--border); }
+  .mini-card .num { font-size: 22px; font-weight: 800; color: var(--primary); }
+  .mini-card .desc { font-size: 12px; color: var(--text-sub); margin-top: 3px; line-height: 1.4; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">🧭 노후나침반</div>
+  <h1>5070 IRP 전략 완전 정복</h1>
+</div>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="showTab('tab1',this)">🏠 개요</button>
+  <button class="tab-btn" onclick="showTab('tab2',this)">📊 자산배분</button>
+  <button class="tab-btn" onclick="showTab('tab3',this)">🏦 ISA→IRP</button>
+  <button class="tab-btn" onclick="showTab('tab4',this)">🏥 건보료</button>
+  <button class="tab-btn" onclick="showTab('tab5',this)">📅 로드맵</button>
+  <button class="tab-btn" onclick="showTab('tab6',this)">✅ 점검표</button>
+</div>
+
+<!-- TAB 1: 개요 -->
+<div class="tab-content active" id="tab1">
+  <div class="section-title">IRP란 무엇인가?</div>
+  <div class="section-sub">퇴직금·세액공제·절세를 한 번에 해결하는 노후 최강의 금융 도구</div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">🛡️</span> IRP 3대 핵심 기능</div>
+    <div class="grid2">
+      <div class="mini-card"><div class="num">50%</div><div class="desc">퇴직소득세 최대 감면</div></div>
+      <div class="mini-card"><div class="num">900만원</div><div class="desc">연간 세액공제 한도</div></div>
+      <div class="mini-card"><div class="num">13.2%</div><div class="desc">세액공제율 (50세 이상)</div></div>
+      <div class="mini-card"><div class="num">3.3~5.5%</div><div class="desc">연금 수령 시 낮은 세율</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">⚖️</span> TIF vs TRF — 인출기 두 가지 방어막</div>
+    <div class="compare">
+      <div class="compare-box blue">
+        <h3>TIF</h3>
+        <p>목표소득형 펀드<br><strong>자산 방어 + 정기 현금 흐름</strong></p>
+        <p class="sub">배당주·채권·리츠 등 수익을 주기적으로 내주는 자산에 집중. '마르지 않는 샘물' 구축</p>
+      </div>
+      <div class="compare-box indigo">
+        <h3>TRF</h3>
+        <p>목표위험형 펀드<br><strong>위험 성향에 맞춘 비중 고정</strong></p>
+        <p class="sub">사전 설정한 위험 한도 내에서 주식·채권 비율을 자동 조절. 변동성 방어</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">🗺️</span> 이 도구에서 할 수 있는 것</div>
+    <div class="step-list">
+      <div class="step-item">
+        <div class="step-num">📊</div>
+        <div class="step-body"><strong>자산 배분 계산기</strong><p>내 나이에 맞는 안전·위험자산 비율을 바로 확인</p></div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">🏦</div>
+        <div class="step-body"><strong>ISA→IRP 절세 계산기</strong><p>ISA 만기 금액을 IRP로 옮길 때 추가 세액공제 계산</p></div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">🏥</div>
+        <div class="step-body"><strong>건보료 피부양자 진단</strong><p>연금 수령액 입력 → 피부양자 탈락 여부 즉시 진단</p></div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">📅</div>
+        <div class="step-body"><strong>연령별 실천 로드맵</strong><p>50대~70대 나이에 맞는 IRP 실천 전략 한눈에 확인</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 2: 자산배분 계산기 -->
+<div class="tab-content" id="tab2">
+  <div class="section-title">자산 배분 계산기</div>
+  <div class="section-sub">'100-나이 법칙'으로 내 나이에 맞는 안전·위험자산 비율을 계산해 보세요</div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">🎂</span> 내 나이 입력</div>
+    <div class="slider-wrap">
+      <div class="slider-label"><span>현재 나이</span><span id="age-val">60세</span></div>
+      <input type="range" min="50" max="75" value="60" id="age-slider" oninput="calcAsset()">
+    </div>
+    <div class="slider-wrap">
+      <div class="slider-label"><span>총 자산 규모 (IRP 포함)</span><span id="asset-val">1억원</span></div>
+      <input type="range" min="1" max="20" value="10" id="asset-slider" oninput="calcAsset()">
+    </div>
+    <div class="donut-wrap" id="donut-area"></div>
+    <div class="grid2" id="asset-result"></div>
+    <div class="result-box blue" style="margin-top:12px;" id="asset-advice"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">🚨</span> 필수 비상금 확보</div>
+    <div class="warn-box">
+      <span class="icon">⚠️</span>
+      <p>나이와 관계없이 <strong>최소 6개월~1년 치 생활비</strong>는 반드시 언제든지 찾을 수 있는 형태(예금·수시 입출금)로 보관해야 합니다.</p>
+    </div>
+    <div class="input-group">
+      <label>월 생활비 (만원)</label>
+      <input type="number" id="monthly-cost" value="200" placeholder="200" oninput="calcEmergency()">
+    </div>
+    <div class="result-box green" id="emergency-result">
+      <div class="result-label">권장 비상금 규모</div>
+      <div class="result-value" id="emergency-val">1,200만원 ~ 2,400만원</div>
+      <div class="result-sub">6개월 ~ 1년 치 생활비</div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 3: ISA→IRP 전환 계산기 -->
+<div class="tab-content" id="tab3">
+  <div class="section-title">ISA → IRP 절세 계산기</div>
+  <div class="section-sub">ISA 만기 자금을 IRP로 옮기면 세액공제가 두 배! 얼마나 이득인지 계산해 보세요</div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">💡</span> ISA → IRP 전환 혜택</div>
+    <div class="flow">
+      <div class="flow-box">ISA 만기 자금</div>
+      <span class="flow-arrow">➡️</span>
+      <div class="flow-box highlight">IRP 전환 납입</div>
+      <span class="flow-arrow">➡️</span>
+      <div class="flow-box">추가 세액공제 10%</div>
+    </div>
+    <div class="info-row"><span class="label">추가 공제 한도 (최대)</span><span class="value">300만원</span></div>
+    <div class="info-row"><span class="label">기본 IRP 세액공제 한도</span><span class="value">연 900만원</span></div>
+    <div class="info-row"><span class="label">세액공제율 (50세 이상)</span><span class="value">13.2%</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">🧮</span> 절세 효과 계산</div>
+    <div class="input-group">
+      <label>ISA 만기 수령 금액 (만원)</label>
+      <input type="number" id="isa-amt" value="3000" placeholder="3000" oninput="calcISA()">
+    </div>
+    <div class="input-group">
+      <label>IRP로 전환할 금액 (만원)</label>
+      <input type="number" id="irp-transfer" value="3000" placeholder="3000" oninput="calcISA()">
+    </div>
+
+    <div class="pill-group">
+      <div class="pill active" onclick="setTaxRate(13.2, this)">세액공제율 13.2%<br><small>(50세 이상)</small></div>
+      <div class="pill" onclick="setTaxRate(16.5, this)">세액공제율 16.5%<br><small>(저소득)</small></div>
+    </div>
+
+    <button class="calc-btn" onclick="calcISA()">💰 절세 효과 계산하기</button>
+
+    <div id="isa-result" style="margin-top:14px; display:none;">
+      <div class="result-box green">
+        <div class="result-label">추가 세액공제 대상 금액</div>
+        <div class="result-value" id="isa-base">—</div>
+      </div>
+      <div style="height:10px;"></div>
+      <div class="result-box blue">
+        <div class="result-label">💸 절세 효과 (환급 예상액)</div>
+        <div class="result-value" id="isa-saving">—</div>
+        <div class="result-sub" id="isa-note">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">📋</span> 전환 방법</div>
+    <div class="step-list">
+      <div class="step-item"><div class="step-num">1</div><div class="step-body"><strong>ISA 만기 해지 신청</strong><p>만기일 전후로 ISA 계좌를 해지합니다</p></div></div>
+      <div class="step-item"><div class="step-num">2</div><div class="step-body"><strong>IRP 계좌로 납입</strong><p>만기 수령금을 IRP 계좌에 납입 (만기일로부터 60일 이내)</p></div></div>
+      <div class="step-item"><div class="step-num">3</div><div class="step-body"><strong>연말정산 세액공제 신청</strong><p>다음 해 연말정산 시 추가 공제 자동 적용</p></div></div>
+    </div>
+    <div class="warn-box">
+      <span class="icon">⏰</span>
+      <p><strong>반드시 ISA 만기일로부터 60일 이내</strong>에 IRP로 납입해야 추가 세액공제를 받을 수 있습니다.</p>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 4: 건보료 진단 -->
+<div class="tab-content" id="tab4">
+  <div class="section-title">건보료 피부양자 진단</div>
+  <div class="section-sub">2026년 기준으로 피부양자 자격 유지 여부를 바로 확인하세요</div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">📌</span> 피부양자 탈락 기준 (2026년)</div>
+    <div class="result-box orange">
+      <div class="result-label">소득 기준 (연간)</div>
+      <div class="result-value">2,000만원 초과</div>
+      <div class="result-sub">월 환산 약 167만원 이상 수령 시 탈락</div>
+    </div>
+    <div style="height:8px;"></div>
+    <div class="info-row"><span class="label">탈락 후 보험료율</span><span class="value" style="color:var(--red);">7.19% 적용</span></div>
+    <div class="info-row"><span class="label">부부 합산 주의</span><span class="value" style="color:var(--red);">한 명만 초과해도 둘 다 탈락</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">🩺</span> 내 상황 진단하기</div>
+
+    <div class="input-group">
+      <label>공적연금 월 수령액 (만원)</label>
+      <input type="number" id="pension" value="0" placeholder="0" oninput="calcHealth()">
+    </div>
+    <div class="input-group">
+      <label>개인연금(IRP·연금저축) 월 수령액 (만원)</label>
+      <input type="number" id="private-pension" value="0" placeholder="0" oninput="calcHealth()">
+    </div>
+    <div class="input-group">
+      <label>금융소득(이자·배당) 연간 (만원)</label>
+      <input type="number" id="financial-income" value="0" placeholder="0" oninput="calcHealth()">
+    </div>
+    <div class="input-group">
+      <label>기타 소득 연간 (만원)</label>
+      <input type="number" id="other-income" value="0" placeholder="0" oninput="calcHealth()">
+    </div>
+
+    <button class="calc-btn" onclick="calcHealth()">🏥 피부양자 자격 진단하기</button>
+
+    <div id="health-result" style="margin-top:14px; display:none;">
+      <div id="health-box" class="result-box">
+        <div class="result-label">연간 합산 소득</div>
+        <div class="result-value" id="health-total">—</div>
+        <div class="result-sub" id="health-status">—</div>
+      </div>
+      <div id="health-advice" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">🛡️</span> 탈락 방어 전략 2가지</div>
+    <div class="step-list">
+      <div class="step-item">
+        <div class="step-num" style="background:#22A663;">1</div>
+        <div class="step-body">
+          <strong>금융 소득 조절 (소득 줄이기)</strong>
+          <p>이자·배당 소득을 연 1,000만원 이하로 관리. ISA 등 비과세 상품을 적극 활용해 소득 노출 원천 차단</p>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num" style="background:#9B59B6;">2</div>
+        <div class="step-body">
+          <strong>임의계속가입 제도 활용</strong>
+          <p>퇴직 직후 지역가입자 전환 고지서를 받는 즉시 신청. 직장 다닐 때의 저렴한 보험료를 최장 36개월간 유지 가능</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 5: 연령별 로드맵 -->
+<div class="tab-content" id="tab5">
+  <div class="section-title">연령별 IRP 실천 로드맵</div>
+  <div class="section-sub">50대부터 70대까지 내 나이에 맞는 전략을 확인하세요</div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">📅</span> 내 나이대 선택</div>
+    <div class="pill-group">
+      <div class="pill active" onclick="showRoadmap('r50', this)">50~55세</div>
+      <div class="pill" onclick="showRoadmap('r55', this)">55~60세</div>
+      <div class="pill" onclick="showRoadmap('r60', this)">60세 이후</div>
+    </div>
+  </div>
+
+  <div id="r50" class="roadmap-content">
+    <div class="card">
+      <div class="card-title"><span class="icon">🏗️</span> [50~55세] 자산 형성 및 재배치기</div>
+      <div class="timeline">
+        <div class="tl-item active-item">
+          <div class="tl-age">핵심 과제 1</div>
+          <div class="tl-title">IRP 개설 및 세액공제 한도 최대 활용</div>
+          <div class="tl-desc">연간 900만원 한도까지 납입. 13.2% 세액공제로 연 최대 118만 8천원 환급.</div>
+        </div>
+        <div class="tl-item active-item">
+          <div class="tl-age">핵심 과제 2</div>
+          <div class="tl-title">100-나이 법칙으로 자산 재배치 시작</div>
+          <div class="tl-desc">50대 기준: 위험자산(주식 등) 50%, 안전자산(채권·예금) 50%로 시작.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-age">핵심 과제 3</div>
+          <div class="tl-title">흩어진 IRP 계좌 통합</div>
+          <div class="tl-desc">스마트폰 앱 '타사 연금 가져오기'로 여러 금융사 IRP를 하나로 모아 관리 효율화.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-age">핵심 과제 4</div>
+          <div class="tl-title">ISA 계좌 개설 (없다면 지금 바로)</div>
+          <div class="tl-desc">만기 시 IRP로 전환하면 추가 세액공제 10% 혜택. 미리 준비할수록 유리.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="r55" class="roadmap-content" style="display:none;">
+    <div class="card">
+      <div class="card-title"><span class="icon">💡</span> [55~60세] 절세 연차 확보 및 퇴직금 수령기</div>
+      <div class="warn-box">
+        <span class="icon">🔑</span>
+        <p><strong>이 시기 가장 중요한 핵심 처방:</strong> 당장 생활비가 필요 없어도 월 1만원이라도 연금 수령 즉시 시작! (50% 세금 감면을 위한 '연차' 확보)</p>
+      </div>
+      <div class="timeline">
+        <div class="tl-item active-item">
+          <div class="tl-age">핵심 과제 1</div>
+          <div class="tl-title">퇴직금 반드시 IRP로 수령</div>
+          <div class="tl-desc">일시금으로 받으면 퇴직소득세 전액 납부. IRP로 받으면 연금 수령 시 최대 50% 감면.</div>
+        </div>
+        <div class="tl-item active-item">
+          <div class="tl-age">핵심 과제 2</div>
+          <div class="tl-title">소액이라도 연금 수령 즉시 시작</div>
+          <div class="tl-desc">55세 이후 연금 수령 개시 가능. 10년 이상 수령 시 퇴직소득세 40~50% 감면.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-age">핵심 과제 3</div>
+          <div class="tl-title">재취업 후에도 IRP 절대 해지 금지</div>
+          <div class="tl-desc">재취업 소득의 일부를 IRP에 계속 납입. 세액공제 혜택 유지.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="r60" class="roadmap-content" style="display:none;">
+    <div class="card">
+      <div class="card-title"><span class="icon">🔍</span> [60세 이후] 현명한 인출 및 모니터링기</div>
+      <div class="timeline">
+        <div class="tl-item active-item">
+          <div class="tl-age">핵심 과제 1</div>
+          <div class="tl-title">건보료 임계점 모니터링</div>
+          <div class="tl-desc">월 수령액이 167만원 기준에 근접한다면 IRP 수령액을 정밀 조정. 건보료 폭탄 사전 차단.</div>
+        </div>
+        <div class="tl-item active-item">
+          <div class="tl-age">핵심 과제 2</div>
+          <div class="tl-title">TIF·TRF 포트폴리오 정기 점검</div>
+          <div class="tl-desc">연 1회 이상 TIF(소득형)·TRF(위험형) 비중을 나이에 맞게 재조정.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-age">핵심 과제 3</div>
+          <div class="tl-title">100-나이 법칙 지속 적용</div>
+          <div class="tl-desc">70대 기준: 위험자산 30%, 안전자산 70%. 나이 들수록 안전 비중 높임.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-age">핵심 과제 4</div>
+          <div class="tl-title">부부 합산 소득 공동 관리</div>
+          <div class="tl-desc">배우자의 연금·이자 소득까지 합산해 피부양자 기준(연 2,000만원) 초과 여부 함께 점검.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 6: 자가 점검표 -->
+<div class="tab-content" id="tab6">
+  <div class="section-title">IRP 자가 점검표</div>
+  <div class="section-sub">아래 항목을 하나씩 확인해 보세요. 체크할수록 노후가 단단해집니다!</div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">📋</span> IRP 핵심 점검 항목</div>
+    <div id="checklist"></div>
+    <div class="result-box blue" id="check-result" style="margin-top:14px;">
+      <div class="result-label">점검 완료율</div>
+      <div class="result-value" id="check-pct">0%</div>
+      <div class="result-sub" id="check-msg">항목을 체크하면서 내 IRP 전략을 점검해 보세요</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="icon">🔗</span> 노후나침반 더 보기</div>
+    <p style="font-size:14px; color:var(--text-sub); line-height:1.7;">더 자세한 내용과 계산 사례는 블로그에서 확인하실 수 있습니다.</p>
+    <a href="https://blog.naver.com/nohu_nachimban" target="_blank" style="display:block; margin-top:12px; background:var(--primary); color:#fff; text-align:center; padding:13px; border-radius:10px; text-decoration:none; font-weight:700; font-size:14px;">📝 노후나침반 블로그 바로가기</a>
+  </div>
+</div>
+
+<div class="footer">
+  본 도구는 참고용이며 실제 세금·보험료는 개인 상황에 따라 다를 수 있습니다.<br>
+  <a href="https://blog.naver.com/nohu_nachimban" target="_blank">🧭 노후나침반</a> | 5070 노후 준비의 모든 것
+</div>
+
+<script>
+// TAB CONTROL
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ROADMAP TAB
+function showRoadmap(id, pill) {
+  document.querySelectorAll('.roadmap-content').forEach(r => r.style.display = 'none');
+  document.querySelectorAll('#tab5 .pill').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).style.display = 'block';
+  pill.classList.add('active');
+}
+
+// ========= ASSET CALC =========
+let taxRate = 13.2;
+function setTaxRate(rate, el) {
+  taxRate = rate;
+  document.querySelectorAll('#tab3 .pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  calcISA();
+}
+
+function drawDonut(canvasId, risky, safe, r_color, s_color) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const cx = 55, cy = 55, radius = 45, lineW = 18;
+  ctx.clearRect(0, 0, 110, 110);
+  const total = risky + safe;
+  const riskyAngle = (risky / total) * 2 * Math.PI;
+  // safe
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, -Math.PI / 2 + riskyAngle, -Math.PI / 2 + 2 * Math.PI);
+  ctx.strokeStyle = s_color;
+  ctx.lineWidth = lineW;
+  ctx.stroke();
+  // risky
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, -Math.PI / 2, -Math.PI / 2 + riskyAngle);
+  ctx.strokeStyle = r_color;
+  ctx.lineWidth = lineW;
+  ctx.stroke();
+  // center text
+  ctx.fillStyle = '#1A1A2E';
+  ctx.font = 'bold 13px Apple SD Gothic Neo, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`위험 ${risky}%`, cx, cy - 7);
+  ctx.fillText(`안전 ${safe}%`, cx, cy + 11);
+}
+
+function calcAsset() {
+  const age = parseInt(document.getElementById('age-slider').value);
+  const assetCr = parseInt(document.getElementById('asset-slider').value); // 천만 단위
+  const assetWon = assetCr * 1000; // 만원
+  document.getElementById('age-val').textContent = age + '세';
+  document.getElementById('asset-val').textContent = assetCr + '억원';
+
+  const risky = Math.max(100 - age, 10);
+  const safe = 100 - risky;
+  const riskyAmt = Math.round(assetWon * risky / 100);
+  const safeAmt = Math.round(assetWon * safe / 100);
+
+  // Draw donuts
+  const area = document.getElementById('donut-area');
+  area.innerHTML = `
+    <div class="donut-item">
+      <canvas class="donut" id="donut-mine" width="110" height="110"></canvas>
+      <div class="donut-label">${age}세 포트폴리오</div>
+    </div>
+  `;
+  drawDonut('donut-mine', risky, safe, '#4A5DB5', '#C8D3F5');
+
+  document.getElementById('asset-result').innerHTML = `
+    <div class="mini-card"><div class="num" style="color:var(--accent2);">${riskyAmt.toLocaleString()}만원</div><div class="desc">위험자산 (${risky}%)<br>주식·성장형 ETF 등</div></div>
+    <div class="mini-card"><div class="num" style="color:var(--green);">${safeAmt.toLocaleString()}만원</div><div class="desc">안전자산 (${safe}%)<br>채권·예금·보험 등</div></div>
+  `;
+
+  let advice = '';
+  if (age < 55) advice = `50대 초반은 아직 성장 여력이 있습니다. 위험자산 비중을 ${risky}%로 유지하면서 연 수익률을 높일 수 있습니다.`;
+  else if (age < 60) advice = `은퇴 준비기입니다. 위험자산을 ${risky}%로 줄이고 안전자산 비중을 높여가는 시기입니다.`;
+  else if (age < 70) advice = `인출기입니다. TIF·TRF를 활용해 안전하게 현금 흐름을 확보하세요. 위험자산은 ${risky}%로 제한합니다.`;
+  else advice = `70대 이상은 원금 보전이 최우선입니다. 안전자산 ${safe}% 중심으로 운용을 권장합니다.`;
+
+  document.getElementById('asset-advice').innerHTML = `<div class="result-label">💬 이 나이대 추천 전략</div><div style="font-size:14px;color:#333;margin-top:5px;line-height:1.6;">${advice}</div>`;
+}
+
+function calcEmergency() {
+  const monthly = parseInt(document.getElementById('monthly-cost').value) || 200;
+  const min = (monthly * 6).toLocaleString();
+  const max = (monthly * 12).toLocaleString();
+  document.getElementById('emergency-val').textContent = `${min}만원 ~ ${max}만원`;
+}
+
+// ========= ISA CALC =========
+function calcISA() {
+  const isa = parseInt(document.getElementById('isa-amt').value) || 0;
+  const transfer = Math.min(parseInt(document.getElementById('irp-transfer').value) || 0, isa);
+  const base = Math.min(transfer, 3000); // 최대 3000만원 기준 추가 공제 (300만원 한도)
+  const extraDeduction = Math.min(base * 0.1, 300); // 10%, 최대 300만원
+  const saving = Math.round(extraDeduction * taxRate / 100);
+
+  document.getElementById('isa-result').style.display = 'block';
+  document.getElementById('isa-base').textContent = `${extraDeduction.toLocaleString()}만원 (추가 세액공제)`;
+  document.getElementById('isa-saving').textContent = `약 ${saving.toLocaleString()}만원 환급`;
+  document.getElementById('isa-note').textContent = `전환 금액 ${transfer.toLocaleString()}만원의 10% = ${extraDeduction}만원 × 세액공제율 ${taxRate}%`;
+}
+
+// ========= HEALTH CALC =========
+function calcHealth() {
+  const pension = parseFloat(document.getElementById('pension').value) || 0;
+  const privatePension = parseFloat(document.getElementById('private-pension').value) || 0;
+  const financial = parseFloat(document.getElementById('financial-income').value) || 0;
+  const other = parseFloat(document.getElementById('other-income').value) || 0;
+
+  const monthlyTotal = pension + privatePension;
+  const annualTotal = monthlyTotal * 12 + financial + other;
+  const threshold = 2000;
+
+  document.getElementById('health-result').style.display = 'block';
+  const box = document.getElementById('health-box');
+  const totalEl = document.getElementById('health-total');
+  const statusEl = document.getElementById('health-status');
+  const adviceEl = document.getElementById('health-advice');
+
+  totalEl.textContent = annualTotal.toLocaleString() + '만원/년';
+
+  if (annualTotal <= threshold) {
+    box.className = 'result-box green';
+    statusEl.innerHTML = `<span class="status safe"></span>피부양자 자격 유지 가능 (기준 2,000만원 이하)`;
+    adviceEl.innerHTML = `<div class="warn-box" style="background:#E6F7EE;border-color:#88dba8;"><span class="icon">✅</span><p style="color:#1a5c35;">현재 소득 기준으로 피부양자 자격을 유지할 수 있습니다. 다만 금융소득, 기타소득 증가에 주의하세요.</p></div>`;
+  } else {
+    box.className = 'result-box red';
+    statusEl.innerHTML = `<span class="status danger"></span>피부양자 탈락 위험! (기준 ${(annualTotal - threshold).toLocaleString()}만원 초과)`;
+    adviceEl.innerHTML = `<div class="warn-box"><span class="icon">🚨</span><p><strong>피부양자 탈락 위험</strong>이 있습니다. 연금 수령액 조정 또는 금융소득 절감이 필요합니다. 임의계속가입 제도를 꼭 확인하세요.</p></div>`;
+  }
+}
+
+// ========= CHECKLIST =========
+const checks = [
+  { text: 'IRP 계좌를 개설하고 연간 세액공제 한도(900만원)를 채우고 있다' },
+  { text: '여러 금융사에 흩어진 IRP를 하나로 통합했다 (타사 연금 가져오기)' },
+  { text: '100-나이 법칙에 따라 나이에 맞게 자산 비율을 조정했다' },
+  { text: '최소 6개월~1년 치 생활비를 언제든지 찾을 수 있는 형태로 확보했다' },
+  { text: 'ISA 계좌를 보유하고 있으며 만기 시 IRP 전환 계획이 있다' },
+  { text: '55세 이후 소액이라도 연금 수령을 시작했다 (세금 감면 연차 확보)' },
+  { text: '내 연간 소득 합산이 2,000만원(월 167만원) 이하인지 확인했다' },
+  { text: '배우자의 소득도 합산해 건보료 피부양자 기준을 함께 점검했다' },
+  { text: '퇴직금은 일시금이 아닌 IRP로 받을 계획이다' },
+  { text: 'TIF 또는 TRF 상품을 IRP 내에 편입했거나 검토해봤다' },
+];
+
+function renderChecklist() {
+  const el = document.getElementById('checklist');
+  el.innerHTML = checks.map((c, i) => `
+    <div class="info-row" style="cursor:pointer; padding:10px 4px;" onclick="toggleCheck(${i})">
+      <span id="ck-icon-${i}" style="font-size:20px; flex-shrink:0; margin-right:10px;">⬜</span>
+      <span style="font-size:13px; line-height:1.5;">${c.text}</span>
+    </div>
+  `).join('');
+}
+
+const checked = new Set();
+function toggleCheck(i) {
+  if (checked.has(i)) { checked.delete(i); document.getElementById(`ck-icon-${i}`).textContent = '⬜'; }
+  else { checked.add(i); document.getElementById(`ck-icon-${i}`).textContent = '✅'; }
+  const pct = Math.round(checked.size / checks.length * 100);
+  document.getElementById('check-pct').textContent = pct + '%';
+  const msgs = ['항목을 체크하면서 내 IRP 전략을 점검해 보세요', 'IRP 준비를 시작하셨군요! 계속 확인해 보세요 💪', '절반 이상 완료! 노후 준비가 탄탄해지고 있습니다 👍', '거의 다 됐어요! 조금만 더 챙겨보세요 🎯', '완벽한 IRP 전략 보유자입니다! 🏆'];
+  const idx = pct === 100 ? 4 : pct >= 70 ? 3 : pct >= 50 ? 2 : pct >= 20 ? 1 : 0;
+  document.getElementById('check-msg').textContent = msgs[idx];
+}
+
+// INIT
+calcAsset();
+calcEmergency();
+calcISA();
+renderChecklist();
+</script>
+</body>
+</html>
